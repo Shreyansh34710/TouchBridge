@@ -102,9 +102,9 @@ export const WorkspaceProductivityPanel: React.FC<WorkspaceProductivityPanelProp
       <section className="card" aria-label="Universal Target Scope">
         <div className="card-header">
           <div>
-            <h3 className="card-title">Broadcast &amp; Input Target Selection (D3)</h3>
+            <h3 className="card-title">Target devices</h3>
             <p className="card-subtitle">
-              Choose which authorized Android devices receive Universal Input &amp; Shared Clipboard actions.
+              Choose which connected Android devices receive clipboard, typing, and media actions.
             </p>
           </div>
           <div className="row-wrap">

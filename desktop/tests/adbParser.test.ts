@@ -86,7 +86,7 @@ describe('ADB output parsing', () => {
 
   it('parses adb mdns services output and handles empty lines', () => {
     const mdns = parseAdbMdnsOutput(
-      'List of discovered mdns services\nadb-TESTSERIALPHONE1-7x9\t_adb-tls-connect._tcp\t10.7.4.56:39411\n',
+      'List of discovered mdns services\nadb-TESTSERIALPHONE1-7x9\t_adb-tls-connect._tcp\t192.0.2.56:39411\n',
     );
     expect(mdns).toEqual([
       {

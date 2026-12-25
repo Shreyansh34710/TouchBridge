@@ -202,18 +202,18 @@ fun ReceiverHomeScreen(
         }
 
         TouchBridgeSectionCard(
-            title = "Local Network Availability",
-            subtitle = "TLS control endpoint and NSD advertisement status",
+            title = "Connection details",
+            subtitle = "Local Wi-Fi address and device ID",
             headerAction = {
                 StatusBadge(
-                    label = if (state.readiness.localNetworkAvailable) "LAN Ready" else "Offline",
+                    label = if (state.readiness.localNetworkAvailable) "Wi-Fi ready" else "Offline",
                     tone = if (state.readiness.localNetworkAvailable) StatusTone.SUCCESS else StatusTone.ERROR,
                 )
             },
         ) {
-            KeyValueRow(label = "Transport", value = state.networkSnapshot.transportLabel)
+            KeyValueRow(label = "Network", value = state.networkSnapshot.transportLabel)
             KeyValueRow(
-                label = "Local IPv4",
+                label = "Address",
                 value = if (state.readiness.localIpv4Addresses.isEmpty()) {
                     "None detected"
                 } else {
@@ -221,10 +221,10 @@ fun ReceiverHomeScreen(
                 },
             )
             if (state.localShortFingerprint.isNotBlank()) {
-                KeyValueRow(label = "Receiver ID", value = state.localShortFingerprint)
+                KeyValueRow(label = "Device ID", value = state.localShortFingerprint)
             }
             KeyValueRow(
-                label = "NSD Advertisement",
+                label = "Discovery",
                 value = when (val adv = state.advertisementStatus) {
                     is AdvertisementStatus.Registered -> "${adv.serviceName} (port ${adv.port})"
                     is AdvertisementStatus.Error -> adv.reason
@@ -234,13 +234,13 @@ fun ReceiverHomeScreen(
         }
 
         TouchBridgeSectionCard(
-            title = "Trusted Controllers",
-            subtitle = "Paired devices allowed to reconnect using pinned mutual-TLS certificates",
+            title = "Trusted devices",
+            subtitle = "Paired devices allowed to connect",
         ) {
             if (state.trustedControllers.isEmpty()) {
                 EmptyStatePanel(
-                    title = "No paired controllers",
-                    message = "Start receiver availability and generate a pairing QR code above to pair a controller.",
+                    title = "No paired devices yet",
+                    message = "Start sharing and show a pairing QR code above to connect a device.",
                 )
             } else {
                 state.trustedControllers.forEach { peer ->

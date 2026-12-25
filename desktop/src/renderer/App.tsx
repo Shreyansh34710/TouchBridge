@@ -272,17 +272,16 @@ export const App: React.FC = () => {
               <section aria-label="Detected Physical Devices">
                 <div className="card-header" style={{ marginBottom: 10 }}>
                   <div>
-                    <h3 className="card-title">Connected Android Devices</h3>
+                    <h3 className="card-title">Your devices</h3>
                     <p className="card-subtitle">
-                      Automatic USB discovery &amp; deduplicated USB + Wi-Fi endpoints per device.
+                      Open a live screen to control your phone or tablet with mouse and keyboard.
                     </p>
                   </div>
                 </div>
 
                 {snapshot.devices.length === 0 ? (
                   <div className="empty-state">
-                    No Android devices currently detected via ADB. Connect via USB (with USB
-                    Debugging enabled) or connect via Wireless Debugging above.
+                    No Android devices connected yet. Plug in via USB or connect over Wi-Fi above.
                   </div>
                 ) : (
                   <div className="grid-devices">
@@ -302,7 +301,7 @@ export const App: React.FC = () => {
                               deviceKey,
                               preferredTransport,
                             });
-                            reportOp(res, `Opened live workspace for ${device.displayName}.`);
+                            reportOp(res, `Opened screen for ${device.displayName}.`);
                           }}
                           onRestart={async (deviceKey, preferredTransport: TransportKind) => {
                             const res = await window.touchbridgeDesktop.restartSession({
