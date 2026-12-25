@@ -58,6 +58,7 @@ fun ControllerDevicesScreen(
     var manualIp by rememberSaveable { mutableStateOf("") }
     var manualPort by rememberSaveable { mutableStateOf("") }
     var pastedPayload by rememberSaveable { mutableStateOf("") }
+    var showAdvanced by rememberSaveable { mutableStateOf(false) }
 
     val isScanning = state.scanStatus is DiscoveryScanStatus.Scanning
     val isBusyPairingOrConnecting = state.sessionState.phase in setOf(
@@ -71,19 +72,26 @@ fun ControllerDevicesScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ConnectionStatusBanner(
-            sessionState = state.sessionState,
-            subtitle = state.pairingVerificationCode?.let {
-                "Verify code $it matches on Receiver before approving."
-            } ?: "TLS 1.3/1.2 pinned connection • Controller ID: ${state.localShortFingerprint.ifBlank { "Initializing" }}",
-        )
+        if (state.sessionState.isConnected || isBusyPairingOrConnecting) {
+            ConnectionStatusBanner(
+                sessionState = state.sessionState,
+                subtitle = state.pairingVerificationCode?.let {
+                    "Verify code $it matches on the other device before approving."
+                } ?: state.activeSessionInfo?.peerDisplayName ?: "Secure local Wi-Fi connection",
+            )
+            TouchBridgeSecondaryButton(
+                text = if (state.sessionState.isConnected) "Disconnect" else "Cancel",
+                onClick = onDisconnect,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         if (!state.noticeMessage.isNullOrBlank()) {
             TouchBridgeSectionCard(
-                title = "Status Notice",
+                title = "Notice",
                 subtitle = state.noticeMessage,
                 selected = state.sessionState is SessionState.Error || state.sessionState is SessionState.Rejected,
                 headerAction = {
@@ -95,194 +103,28 @@ fun ControllerDevicesScreen(
             ) {}
         }
 
-        if (state.sessionState.isConnected || isBusyPairingOrConnecting) {
-            TouchBridgeSectionCard(
-                title = "Active Session Control",
-                subtitle = state.activeSessionInfo?.let {
-                    "${it.peerDisplayName} • ${it.host}:${it.port}"
-                } ?: state.sessionState.displayLabel,
-            ) {
-                TouchBridgeSecondaryButton(
-                    text = if (state.sessionState.isConnected) "Disconnect" else "Cancel",
-                    onClick = onDisconnect,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
+        // Primary consumer action: QR pairing first
         TouchBridgeSectionCard(
-            title = "Nearby Receivers (NSD)",
-            subtitle = "Automatic local Wi-Fi mDNS discovery",
-            headerAction = {
-                StatusBadge(
-                    label = when (state.scanStatus) {
-                        DiscoveryScanStatus.Scanning -> "Scanning"
-                        is DiscoveryScanStatus.TimedOutEmpty -> "No mDNS"
-                        is DiscoveryScanStatus.Error -> "Error"
-                        DiscoveryScanStatus.Idle -> "Ready"
-                    },
-                    tone = when (state.scanStatus) {
-                        DiscoveryScanStatus.Scanning -> StatusTone.INFO
-                        is DiscoveryScanStatus.Error -> StatusTone.ERROR
-                        else -> StatusTone.NEUTRAL
-                    },
-                )
-            },
-        ) {
-            KeyValueRow(
-                label = "Phone Network",
-                value = state.networkSnapshot.transportLabel,
-                valueColor = if (state.networkSnapshot.isLocalNetworkAvailable) semantic.connected else semantic.error,
-            )
-            when (val scan = state.scanStatus) {
-                DiscoveryScanStatus.Scanning -> {
-                    if (state.discoveredReceivers.isEmpty()) {
-                        LoadingStatePanel(message = "Browsing _touchbridge._tcp on local Wi-Fi...")
-                    }
-                }
-                is DiscoveryScanStatus.TimedOutEmpty -> {
-                    EmptyStatePanel(
-                        title = "No mDNS receivers found",
-                        message = scan.message,
-                    )
-                }
-                is DiscoveryScanStatus.Error -> {
-                    EmptyStatePanel(
-                        title = "Discovery error",
-                        message = scan.message,
-                    )
-                }
-                DiscoveryScanStatus.Idle -> {
-                    if (state.discoveredReceivers.isEmpty()) {
-                        EmptyStatePanel(
-                            title = "Not scanning",
-                            message = "Tap Scan for Receivers or use Manual IP + QR below if campus Wi-Fi blocks mDNS.",
-                        )
-                    }
-                }
-            }
-
-            state.discoveredReceivers.forEach { receiver ->
-                TouchBridgeSectionCard(
-                    title = receiver.displayName,
-                    subtitle = "${receiver.host}:${receiver.port} • ${receiver.availability.label}" +
-                        if (receiver.fingerprintPrefix8.isNotBlank()) " • ID ${receiver.fingerprintPrefix8}" else "",
-                    headerAction = {
-                        StatusBadge(
-                            label = if (receiver.source == DiscoverySource.NSD) "NSD" else "Manual",
-                            tone = StatusTone.INFO,
-                        )
-                    },
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        TouchBridgePrimaryButton(
-                            text = "Use Endpoint",
-                            onClick = {
-                                manualIp = receiver.host
-                                manualPort = receiver.port.toString()
-                                onConnectDiscovered(receiver)
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TouchBridgePrimaryButton(
-                    text = if (isScanning) "Stop Scan" else "Scan for Receivers",
-                    onClick = if (isScanning) onStopScan else onStartScan,
-                    modifier = Modifier.weight(1f),
-                )
-                TouchBridgeSecondaryButton(
-                    text = "Refresh Network",
-                    onClick = onRefreshNetwork,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-
-        TouchBridgeSectionCard(
-            title = "QR Pairing",
-            subtitle = "Authenticate first-time receiver trust via camera QR scan or copied pairing payload",
-            headerAction = { StatusBadge(label = "TLS Pinned", tone = StatusTone.INFO) },
+            title = "Add a device",
+            subtitle = "Open Share this device on the other phone or tablet and scan its code.",
         ) {
             TouchBridgePrimaryButton(
-                text = "Scan Receiver QR Code",
+                text = "Scan QR Code",
                 onClick = onLaunchQrScanner,
                 enabled = !isBusyPairingOrConnecting,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
-                value = pastedPayload,
-                onValueChange = { pastedPayload = it },
-                label = { Text("Paste Pairing URI (Optional Fallback)") },
-                placeholder = { Text("touchbridge://pair?v=1&...") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TouchBridgeSecondaryButton(
-                text = "Pair with Payload",
-                onClick = {
-                    onPairPayload(
-                        pastedPayload,
-                        manualIp.trim().takeIf { it.isNotEmpty() },
-                        manualPort.trim().takeIf { it.isNotEmpty() },
-                    )
-                },
-                enabled = pastedPayload.isNotBlank() && !isBusyPairingOrConnecting,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
 
+        // Saved devices (identity-separated by certificate fingerprint prefix)
         TouchBridgeSectionCard(
-            title = "Manual Connection (LAN IP & Port)",
-            subtitle = "Reconnect to a trusted peer or override endpoint when mDNS is blocked",
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = manualIp,
-                    onValueChange = { manualIp = it },
-                    label = { Text("Receiver IP") },
-                    placeholder = { Text("192.168.1.40") },
-                    singleLine = true,
-                    modifier = Modifier.weight(2f),
-                )
-                OutlinedTextField(
-                    value = manualPort,
-                    onValueChange = { manualPort = it },
-                    label = { Text("Port") },
-                    placeholder = { Text("42000") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            TouchBridgeSecondaryButton(
-                text = "Connect Manually",
-                onClick = { onConnectManual(manualIp, manualPort) },
-                enabled = manualIp.isNotBlank() && manualPort.isNotBlank() && !isBusyPairingOrConnecting,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
-        TouchBridgeSectionCard(
-            title = "Trusted Devices",
-            subtitle = "Paired receivers pinned via Android Keystore SHA-256 certificate fingerprints",
+            title = "Saved devices",
+            subtitle = "Previously paired devices on this network",
         ) {
             if (state.trustedPeers.isEmpty()) {
                 EmptyStatePanel(
-                    title = "No trusted receivers",
-                    message = "Scan a Receiver QR code above to establish pinned mutual-TLS trust.",
+                    title = "No saved devices yet",
+                    message = "Scan a QR code above to pair your first device.",
                 )
             } else {
                 state.trustedPeers.forEach { peer ->
@@ -290,12 +132,16 @@ fun ControllerDevicesScreen(
                         state.sessionState.isConnected
                     TouchBridgeSectionCard(
                         title = peer.displayName,
-                        subtitle = "ID ${peer.shortFingerprint} • ${peer.lastKnownHost}:${peer.lastKnownPort}",
+                        subtitle = if (isThisPeerConnected) {
+                            "Connected • ID ${peer.shortFingerprint.take(4)}"
+                        } else {
+                            "Saved • ID ${peer.shortFingerprint.take(4)}"
+                        },
                         selected = isThisPeerConnected,
                         headerAction = {
                             StatusBadge(
-                                label = if (isThisPeerConnected) "Connected" else "Trusted",
-                                tone = if (isThisPeerConnected) StatusTone.SUCCESS else StatusTone.INFO,
+                                label = if (isThisPeerConnected) "Connected" else "Saved",
+                                tone = if (isThisPeerConnected) StatusTone.SUCCESS else StatusTone.NEUTRAL,
                             )
                         },
                     ) {
@@ -324,13 +170,166 @@ fun ControllerDevicesScreen(
                                 )
                             }
                             TouchBridgeSecondaryButton(
-                                text = "Forget Device",
+                                text = "Remove",
                                 onClick = { onForgetTrusted(peer.fingerprintSha256) },
                                 modifier = Modifier.weight(1f),
                             )
                         }
                     }
                 }
+            }
+        }
+
+        // Nearby automatic discovery
+        TouchBridgeSectionCard(
+            title = "Nearby devices",
+            subtitle = "Automatic local Wi-Fi discovery",
+            headerAction = {
+                StatusBadge(
+                    label = when (state.scanStatus) {
+                        DiscoveryScanStatus.Scanning -> "Scanning"
+                        is DiscoveryScanStatus.TimedOutEmpty -> "None found"
+                        is DiscoveryScanStatus.Error -> "Unavailable"
+                        DiscoveryScanStatus.Idle -> "Ready"
+                    },
+                    tone = when (state.scanStatus) {
+                        DiscoveryScanStatus.Scanning -> StatusTone.INFO
+                        is DiscoveryScanStatus.Error -> StatusTone.ERROR
+                        else -> StatusTone.NEUTRAL
+                    },
+                )
+            },
+        ) {
+            state.discoveredReceivers.forEach { receiver ->
+                TouchBridgeSectionCard(
+                    title = receiver.displayName,
+                    subtitle = "${receiver.availability.label}" +
+                        if (receiver.fingerprintPrefix8.isNotBlank()) " • ID ${receiver.fingerprintPrefix8.take(4)}" else "",
+                    headerAction = {
+                        StatusBadge(
+                            label = if (receiver.source == DiscoverySource.NSD) "Nearby" else "Manual",
+                            tone = StatusTone.INFO,
+                        )
+                    },
+                ) {
+                    TouchBridgePrimaryButton(
+                        text = "Connect",
+                        onClick = {
+                            manualIp = receiver.host
+                            manualPort = receiver.port.toString()
+                            onConnectDiscovered(receiver)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            if (state.discoveredReceivers.isEmpty()) {
+                when (val scan = state.scanStatus) {
+                    DiscoveryScanStatus.Scanning ->
+                        LoadingStatePanel(message = "Looking for nearby devices...")
+                    is DiscoveryScanStatus.TimedOutEmpty ->
+                        EmptyStatePanel(
+                            title = "No nearby devices found",
+                            message = "Some Wi-Fi networks block discovery. Use Scan QR Code or Advanced connection below.",
+                        )
+                    is DiscoveryScanStatus.Error ->
+                        EmptyStatePanel(title = "Discovery unavailable", message = scan.message)
+                    DiscoveryScanStatus.Idle ->
+                        Text(
+                            text = "Tap Scan to search your Wi-Fi network.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = semantic.secondaryText,
+                        )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TouchBridgePrimaryButton(
+                    text = if (isScanning) "Stop" else "Scan",
+                    onClick = if (isScanning) onStopScan else onStartScan,
+                    modifier = Modifier.weight(1f),
+                )
+                TouchBridgeSecondaryButton(
+                    text = "Refresh",
+                    onClick = onRefreshNetwork,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        // Collapsible advanced connection tools (IP/port, pairing URI, network details)
+        TouchBridgeSectionCard(
+            title = "Advanced connection",
+            subtitle = "Manual IP, port, or pasted pairing link",
+            headerAction = {
+                TouchBridgeSecondaryButton(
+                    text = if (showAdvanced) "Hide" else "Show",
+                    onClick = { showAdvanced = !showAdvanced },
+                )
+            },
+        ) {
+            if (showAdvanced) {
+                KeyValueRow(
+                    label = "This Device ID",
+                    value = state.localShortFingerprint.ifBlank { "Initializing" },
+                )
+                KeyValueRow(
+                    label = "Network",
+                    value = state.networkSnapshot.transportLabel,
+                    valueColor = if (state.networkSnapshot.isLocalNetworkAvailable) semantic.connected else semantic.error,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedTextField(
+                        value = manualIp,
+                        onValueChange = { manualIp = it },
+                        label = { Text("IP address") },
+                        placeholder = { Text("192.168.1.50") },
+                        singleLine = true,
+                        modifier = Modifier.weight(2f),
+                    )
+                    OutlinedTextField(
+                        value = manualPort,
+                        onValueChange = { manualPort = it },
+                        label = { Text("Port") },
+                        placeholder = { Text("42000") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                TouchBridgeSecondaryButton(
+                    text = "Connect Manually",
+                    onClick = { onConnectManual(manualIp, manualPort) },
+                    enabled = manualIp.isNotBlank() && manualPort.isNotBlank() && !isBusyPairingOrConnecting,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = pastedPayload,
+                    onValueChange = { pastedPayload = it },
+                    label = { Text("Paste pairing link") },
+                    placeholder = { Text("touchbridge://pair?v=1&...") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TouchBridgeSecondaryButton(
+                    text = "Pair with Link",
+                    onClick = {
+                        onPairPayload(
+                            pastedPayload,
+                            manualIp.trim().takeIf { it.isNotEmpty() },
+                            manualPort.trim().takeIf { it.isNotEmpty() },
+                        )
+                    },
+                    enabled = pastedPayload.isNotBlank() && !isBusyPairingOrConnecting,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }

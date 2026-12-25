@@ -92,6 +92,7 @@ fun ControllerTouchpadScreen(
     )
 
     var dragLockActive by remember { mutableStateOf(false) }
+    var showAdvancedControls by remember { mutableStateOf(false) }
 
     // Cancel drag cleanly if remote control authorization drops mid-drag or screen exits.
     if (!remoteReady && dragLockActive) {
@@ -401,61 +402,106 @@ fun ControllerTouchpadScreen(
             )
         }
 
-        TouchBridgeSectionCard(title = "Scroll & Swipe") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+        TouchBridgeSectionCard(
+            title = "More controls",
+            subtitle = "Scroll, swipe, sensitivity & diagnostics",
+            headerAction = {
                 TouchBridgeSecondaryButton(
-                    text = "Scroll Up",
-                    onClick = { onScroll(0f, 0.42f) },
-                    enabled = remoteReady,
-                    modifier = Modifier.weight(1f),
+                    text = if (showAdvancedControls) "Hide" else "Show",
+                    onClick = { showAdvancedControls = !showAdvancedControls },
                 )
-                TouchBridgeSecondaryButton(
-                    text = "Scroll Down",
-                    onClick = { onScroll(0f, -0.42f) },
-                    enabled = remoteReady,
-                    modifier = Modifier.weight(1f),
+            },
+        ) {
+            if (showAdvancedControls) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TouchBridgeSecondaryButton(
+                        text = "Scroll Up",
+                        onClick = { onScroll(0f, 0.42f) },
+                        enabled = remoteReady,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TouchBridgeSecondaryButton(
+                        text = "Scroll Down",
+                        onClick = { onScroll(0f, -0.42f) },
+                        enabled = remoteReady,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TouchBridgeSecondaryButton(
+                        text = "Scroll Left",
+                        onClick = { onScroll(0.42f, 0f) },
+                        enabled = remoteReady,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TouchBridgeSecondaryButton(
+                        text = "Scroll Right",
+                        onClick = { onScroll(-0.42f, 0f) },
+                        enabled = remoteReady,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TouchBridgeSecondaryButton(
+                        text = "Swipe Left",
+                        onClick = { onSwipe(RemoteSwipeDirection.LEFT) },
+                        enabled = remoteReady,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TouchBridgeSecondaryButton(
+                        text = "Swipe Right",
+                        onClick = { onSwipe(RemoteSwipeDirection.RIGHT) },
+                        enabled = remoteReady,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                KeyValueRow(
+                    label = "Sensitivity",
+                    value = String.format(Locale.US, "%.1fx", state.settings.touchpadSensitivity),
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TouchBridgeSecondaryButton(
-                    text = "Scroll Left",
-                    onClick = { onScroll(0.42f, 0f) },
-                    enabled = remoteReady,
-                    modifier = Modifier.weight(1f),
+                Slider(
+                    value = state.settings.touchpadSensitivity,
+                    onValueChange = onSensitivityChange,
+                    valueRange = UserSettings.MIN_TOUCHPAD_SENSITIVITY..UserSettings.MAX_TOUCHPAD_SENSITIVITY,
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                state.activeSessionInfo?.let { info ->
+                    KeyValueRow(
+                        label = "Receiver",
+                        value = "${info.peerDisplayName} (${CryptoPrimitives.formatShortFingerprint(info.peerFingerprintSha256)})",
+                    )
+                }
+                if (rc.displayWidthPx > 0 && rc.displayHeightPx > 0) {
+                    KeyValueRow(
+                        label = "Display",
+                        value = "${rc.displayWidthPx}x${rc.displayHeightPx}",
+                    )
+                }
+                rc.lastCommandRttMs?.let { rtt ->
+                    KeyValueRow(
+                        label = "Command RTT",
+                        value = "$rtt ms (${rc.sentCommandCount} sent)",
+                        valueColor = semantic.connected,
+                    )
+                }
                 TouchBridgeSecondaryButton(
-                    text = "Scroll Right",
-                    onClick = { onScroll(-0.42f, 0f) },
-                    enabled = remoteReady,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TouchBridgeSecondaryButton(
-                    text = "Swipe Left",
-                    onClick = { onSwipe(RemoteSwipeDirection.LEFT) },
-                    enabled = remoteReady,
-                    modifier = Modifier.weight(1f),
-                )
-                TouchBridgeSecondaryButton(
-                    text = "Swipe Right",
-                    onClick = { onSwipe(RemoteSwipeDirection.RIGHT) },
-                    enabled = remoteReady,
-                    modifier = Modifier.weight(1f),
+                    text = "Settings",
+                    onClick = onOpenSettings,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
 
-        TouchBridgeSectionCard(title = "System Navigation") {
+        TouchBridgeSectionCard(title = "Navigation") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -488,43 +534,6 @@ fun ControllerTouchpadScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
-        }
-
-        TouchBridgeSectionCard(title = "Sensitivity & Session Telemetry") {
-            KeyValueRow(
-                label = "Sensitivity",
-                value = String.format(Locale.US, "%.1fx", state.settings.touchpadSensitivity),
-            )
-            Slider(
-                value = state.settings.touchpadSensitivity,
-                onValueChange = onSensitivityChange,
-                valueRange = UserSettings.MIN_TOUCHPAD_SENSITIVITY..UserSettings.MAX_TOUCHPAD_SENSITIVITY,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            state.activeSessionInfo?.let { info ->
-                KeyValueRow(
-                    label = "Receiver",
-                    value = "${info.peerDisplayName} (${CryptoPrimitives.formatShortFingerprint(info.peerFingerprintSha256)})",
-                )
-            }
-            if (rc.displayWidthPx > 0 && rc.displayHeightPx > 0) {
-                KeyValueRow(
-                    label = "Receiver Display",
-                    value = "${rc.displayWidthPx}x${rc.displayHeightPx}",
-                )
-            }
-            rc.lastCommandRttMs?.let { rtt ->
-                KeyValueRow(
-                    label = "Command RTT (Measured)",
-                    value = "$rtt ms (${rc.sentCommandCount} sent)",
-                    valueColor = semantic.connected,
-                )
-            }
-            TouchBridgeSecondaryButton(
-                text = "Settings",
-                onClick = onOpenSettings,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 
@@ -575,7 +584,7 @@ fun ControllerTouchpadScreen(
                         modifier = Modifier.weight(1.1f),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        touchpadSurface(360)
+                        touchpadSurface(440)
                     }
                     Column(
                         modifier = Modifier.weight(1f),
@@ -585,7 +594,7 @@ fun ControllerTouchpadScreen(
                     }
                 }
             } else {
-                touchpadSurface(250)
+                touchpadSurface(360)
                 controlsPanel()
             }
         }
