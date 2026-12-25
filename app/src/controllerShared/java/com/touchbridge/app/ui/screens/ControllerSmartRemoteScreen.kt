@@ -65,16 +65,13 @@ fun ControllerSmartRemoteScreen(
         ConnectionStatusBanner(
             sessionState = state.sessionState,
             subtitle = when {
-                remoteReady -> "Remote Control active: Volume, Media, Text Input, Navigation & Scrolling enabled."
-                isConnected -> rc.statusReason ?: "Authorize Remote Control on Receiver Home to unlock Smart Remote controls."
-                else -> "Smart Remote controls stay disabled until connected and authorized."
+                remoteReady -> "Volume, playback, text & navigation ready."
+                isConnected -> rc.statusReason ?: "Authorize remote control on the other device."
+                else -> "Connect to a device to use remote controls."
             },
         )
 
-        TouchBridgeSectionCard(
-            title = "Volume Controls",
-            subtitle = "Adjusts media audio stream on connected receiver.",
-        ) {
+        TouchBridgeSectionCard(title = "Volume & Playback") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -98,18 +95,12 @@ fun ControllerSmartRemoteScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
-        }
-
-        TouchBridgeSectionCard(
-            title = "Media Playback",
-            subtitle = "Standard Android media transport keys.",
-        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TouchBridgeSecondaryButton(
-                    text = "Previous",
+                    text = "Prev",
                     onClick = onMediaPrevious,
                     enabled = remoteReady,
                     modifier = Modifier.weight(1f),
@@ -129,10 +120,7 @@ fun ControllerSmartRemoteScreen(
             }
         }
 
-        TouchBridgeSectionCard(
-            title = "Supported Text Input",
-            subtitle = "Inserts text into focused non-password fields or copies to Receiver clipboard.",
-        ) {
+        TouchBridgeSectionCard(title = "Type on device") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -141,7 +129,7 @@ fun ControllerSmartRemoteScreen(
                 OutlinedTextField(
                     value = textDraft,
                     onValueChange = { if (it.length <= 256) textDraft = it },
-                    label = { Text("Text for receiver") },
+                    label = { Text("Enter text") },
                     singleLine = true,
                     enabled = remoteReady,
                     modifier = Modifier.weight(1f),

@@ -40,10 +40,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       {activeSessionCount > 0 && (
         <div className="notice-banner notice-warning">
           <span>
-            Changes to stream quality, input mode, view-only, always-on-top, audio, or orientation
-            lock apply to newly launched windows or after clicking <strong>Restart Window</strong>.
-            Live window resizing, Split View, and Android hardware rotation adapt dynamically without
-            restarting.
+            Quality and control changes apply to new windows or after restarting an open window.
           </span>
         </div>
       )}
@@ -51,9 +48,9 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       <section className="card">
         <div className="card-header">
           <div>
-            <h3 className="card-title">Video Quality & Frame Rate Presets</h3>
+            <h3 className="card-title">Streaming quality</h3>
             <p className="card-subtitle">
-              Requires session restart for already-open device windows.
+              Choose how sharp and smooth mirrored screens look.
             </p>
           </div>
         </div>
@@ -81,7 +78,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
         <div className="field-row">
           <div className="field">
-            <label htmlFor="max-size-select">Resolution Cap (--max-size)</label>
+            <label htmlFor="max-size-select">Max resolution</label>
             <select
               id="max-size-select"
               className="select"
@@ -93,7 +90,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                 })
               }
             >
-              <option value={0}>Native (0 = unscaled)</option>
+              <option value={0}>Original</option>
               <option value={1920}>1920 px</option>
               <option value={1600}>1600 px</option>
               <option value={1280}>1280 px</option>
@@ -103,7 +100,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           </div>
 
           <div className="field">
-            <label htmlFor="bitrate-input">Video Bitrate ({settings.videoBitRateMbps} Mbps)</label>
+            <label htmlFor="bitrate-input">Sharpness ({settings.videoBitRateMbps} Mbps)</label>
             <input
               id="bitrate-input"
               type="range"

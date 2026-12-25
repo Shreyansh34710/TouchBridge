@@ -34,6 +34,7 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({
 
   const [selectedTransport, setSelectedTransport] = useState<TransportKind>(defaultTransport);
   const [busy, setBusy] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const onlineSelected =
     device.transports.find((t) => t.transportKind === selectedTransport && t.state === 'device') ??
@@ -49,12 +50,21 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({
 
   const wifiEndpoint = device.transports.find((t) => t.wirelessEndpoint)?.wirelessEndpoint ?? null;
 
-  const stateBadgeClass =
+  const statusText =
     device.primaryState === 'device'
-      ? 'badge-success'
+      ? isSessionActive
+        ? `Live • ${effectiveTransport === 'usb' ? 'USB' : 'Wi-Fi'}`
+        : `Ready • ${effectiveTransport === 'usb' ? 'USB' : 'Wi-Fi'}`
       : device.needsAuthorization
-        ? 'badge-warning'
-        : 'badge-error';
+        ? 'Allow USB debugging on device'
+        : 'Offline';
+
+  const statusColor =
+    device.primaryState === 'device'
+      ? 'var(--success)'
+      : device.needsAuthorization
+        ? 'var(--warning)'
+        : 'var(--error)';
 
   const handleAction = async (fn: () => Promise<void>) => {
     if (busy) return;
@@ -71,56 +81,48 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({
       <div className="card-header">
         <div>
           <h3 className="card-title">{device.displayName}</h3>
-          <p className="card-subtitle">
-            {device.androidVersion}
-            {device.displayResolution ? ` • ${device.displayResolution}` : ''}
+          <p className="card-subtitle" style={{ color: statusColor, fontWeight: 500 }}>
+            ● {statusText}
           </p>
         </div>
 
-        <div className="row-wrap">
-          {device.transports.map((t) => (
-            <span
-              key={t.adbSerial}
-              className={`badge ${t.state === 'device' ? 'badge-info' : 'badge-warning'}`}
-            >
-              {t.transportKind === 'usb' ? 'USB' : 'Wi-Fi'}
-              {t.state !== 'device' ? ` (${t.state})` : ''}
-            </span>
-          ))}
-          <span className={`badge ${stateBadgeClass}`}>
-            {device.primaryState === 'device' ? 'Authorized' : device.primaryState}
-          </span>
-        </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => setShowDetails((v) => !v)}
+          style={{ padding: '4px 10px', fontSize: 12 }}
+        >
+          {showDetails ? 'Hide details' : 'Details'}
+        </button>
       </div>
 
-      <div className="kv-grid">
-        <div className="kv-item">
-          <span className="kv-label">Hardware Serial</span>
-          <span className="kv-value mono">{device.hardwareSerial ?? 'Pending authorization'}</span>
+      {showDetails && (
+        <div className="kv-grid">
+          <div className="kv-item">
+            <span className="kv-label">OS / Display</span>
+            <span className="kv-value">
+              {device.androidVersion}
+              {device.displayResolution ? ` • ${device.displayResolution}` : ''}
+            </span>
+          </div>
+          <div className="kv-item">
+            <span className="kv-label">Serial</span>
+            <span className="kv-value mono">{device.hardwareSerial ?? 'Pending'}</span>
+          </div>
+          <div className="kv-item">
+            <span className="kv-label">Target</span>
+            <span className="kv-value mono">{device.primaryAdbSerial}</span>
+          </div>
+          <div className="kv-item">
+            <span className="kv-label">Stream</span>
+            <span className="kv-value">
+              {session && isSessionActive
+                ? `${session.latestFps !== null ? `${session.latestFps} fps • ` : ''}${session.appliedSettings.viewOnly ? 'View-only' : 'Interactive'}`
+                : `${settings.viewOnly ? 'View-only' : 'Interactive'} • ${settings.maxFps} fps`}
+            </span>
+          </div>
         </div>
-        <div className="kv-item">
-          <span className="kv-label">Primary ADB Target</span>
-          <span className="kv-value mono">{device.primaryAdbSerial}</span>
-        </div>
-        <div className="kv-item">
-          <span className="kv-label">Live Window</span>
-          <span className="kv-value">
-            {isSessionActive && session
-              ? `${session.state.toUpperCase()} (${session.transportKind.toUpperCase()}, PID ${session.pid ?? '…'})`
-              : session?.state === 'error'
-                ? 'Error (see Live Sessions)'
-                : 'Closed'}
-          </span>
-        </div>
-        <div className="kv-item">
-          <span className="kv-label">Live Telemetry / Mode</span>
-          <span className="kv-value">
-            {session && isSessionActive
-              ? `${session.latestFps !== null ? `${session.latestFps} fps • ` : ''}${session.appliedSettings.viewOnly ? 'View-Only' : `Input:${session.appliedSettings.inputMode.toUpperCase()}`}`
-              : `${settings.viewOnly ? 'View-Only' : `Input:${settings.inputMode.toUpperCase()}`} • ${settings.maxFps}fps`}
-          </span>
-        </div>
-      </div>
+      )}
 
       {device.actionableHint && (
         <div className="card-subtitle" style={{ color: device.isOffline || device.needsAuthorization ? 'var(--warning)' : 'var(--text-secondary)' }}>

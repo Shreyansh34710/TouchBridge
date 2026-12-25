@@ -21,10 +21,9 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
       <section className="card">
         <div className="card-header">
           <div>
-            <h3 className="card-title">Workspace Arrangement & Native Split View</h3>
+            <h3 className="card-title">Window layout</h3>
             <p className="card-subtitle">
-              Each connected phone or tablet runs in an independent native scrcpy window owned by
-              TouchBridge.
+              Arrange open device screens side by side, in a grid, or focused.
             </p>
           </div>
           <div className="row-wrap">
@@ -33,14 +32,14 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
               className={`btn ${currentLayout === 'side_by_side' ? 'btn-primary' : ''}`}
               onClick={() => void onArrangeWorkspace('side_by_side')}
             >
-              Tile Side-by-Side
+              Side-by-side
             </button>
             <button
               type="button"
               className={`btn ${currentLayout === 'focus_primary' ? 'btn-primary' : ''}`}
               onClick={() => void onArrangeWorkspace('focus_primary')}
             >
-              Focus Primary
+              Focus
             </button>
             <button
               type="button"
@@ -54,27 +53,22 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
               className={`btn ${currentLayout === 'cascade' ? 'btn-primary' : ''}`}
               onClick={() => void onArrangeWorkspace('cascade')}
             >
-              Cascade Windows
+              Cascade
             </button>
             <button
               type="button"
               className={`btn ${currentLayout === 'default' ? 'btn-primary' : ''}`}
               onClick={() => void onArrangeWorkspace('default')}
             >
-              macOS Auto Sizing
+              Auto
             </button>
           </div>
-        </div>
-        <div className="card-subtitle">
-          For full-screen macOS Split View, hover the green window button on any live device window
-          or open <span className="mono">Window &rarr; Move &amp; Resize / Tile Window to Left or Right of Screen</span>.
-          Closing one window does not interrupt other active device sessions.
         </div>
       </section>
 
       {sessions.length === 0 ? (
         <div className="empty-state">
-          No active or recent live window sessions yet. Launch one from Devices &amp; Wireless.
+          No open screens yet. Select a device in Overview to open its live window.
         </div>
       ) : (
         sessions.map((sess) => {
@@ -97,14 +91,14 @@ export const ActiveSessionsPanel: React.FC<ActiveSessionsPanelProps> = ({
               <div className="card-header">
                 <div>
                   <h3 className="card-title">{sess.windowTitle}</h3>
-                  <p className="card-subtitle mono">
-                    ADB Target: {sess.adbSerial} • PID: {sess.pid ?? 'exited'} • Started:{' '}
+                  <p className="card-subtitle">
+                    {sess.transportKind === 'usb' ? 'USB' : 'Wi-Fi'} • Started{' '}
                     {new Date(sess.startedAtIso).toLocaleTimeString()}
                   </p>
                 </div>
                 <div className="row-wrap">
-                  <span className={`badge ${badgeClass}`}>{sess.state.toUpperCase()}</span>
-                  {sess.latestFps !== null && (
+                  <span className={`badge ${badgeClass}`}>{sess.state === 'running' ? 'Live' : sess.state}</span>
+                  {sess.latestFps !== null && sess.state === 'running' && (
                     <span className="badge badge-info">{sess.latestFps} fps</span>
                   )}
                 </div>
