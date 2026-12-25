@@ -1,0 +1,41 @@
+{
+  "name": "touchbridge-desktop",
+  "version": "1.0.0-personal",
+  "private": true,
+  "description": "TouchBridge macOS Live Workspace companion built with Electron, React, TypeScript, local ADB, and scrcpy.",
+  "author": "TouchBridge",
+  "license": "UNLICENSED",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "dev": "concurrently -k -n VITE,MAIN,ELECTRON \"vite --port 5173\" \"tsc -p tsconfig.node.json --watch\" \"wait-on tcp:5173 dist/main/index.js && electron .\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "test": "vitest run",
+    "build:renderer": "vite build",
+    "build:main": "tsc -p tsconfig.node.json",
+    "build": "npm run typecheck && npm run build:renderer && npm run build:main",
+    "package:mac": "npm run build && electron-builder --mac dir --config electron-builder.yml"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^9.1.2",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.35.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "wait-on": "^8.0.3"
+  }
+}

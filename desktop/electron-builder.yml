@@ -1,0 +1,18 @@
+appId: com.touchbridge.desktop
+productName: TouchBridge Desktop
+directories:
+  output: release
+files:
+  - dist/**/*
+  - index.html
+  - package.json
+asar: true
+mac:
+  category: public.app-category.utilities
+  target:
+    - target: dir
+      arch:
+        - arm64
+  identity: null
+  hardenedRuntime: false
+npmRebuild: false

@@ -1,0 +1,21 @@
+# TouchBridge Android Project
+.gradle/
+build/
+app/build/
+backups/
+release/
+.kotlin/
+local.properties
+*.iml
+.idea/
+.DS_Store
+*.keystore
+*.jks
+captures/
+.cxx/
+
+# TouchBridge Desktop (D1)
+desktop/node_modules/
+desktop/dist/
+desktop/release/
+desktop/.vite/

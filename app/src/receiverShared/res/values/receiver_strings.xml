@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_label">TouchBridge Gesture &amp; Cursor Service</string>
+    <string name="accessibility_service_description">Allows TouchBridge to display a non-touchable remote cursor overlay and dispatch user-authorised touch gestures during an active session. Does not read screen text or passwords.</string>
+    <string name="capture_notification_channel_name">Screen Capture Session</string>
+    <string name="capture_notification_channel_desc">Visible indicator while TouchBridge MediaProjection diagnostic capture is active.</string>
+    <string name="capture_notification_title">TouchBridge Screen Capture Active</string>
+    <string name="capture_notification_text">Diagnostic screen capture is running. Tap Stop to end immediately.</string>
+    <string name="capture_notification_stop">Stop</string>
+</resources>
