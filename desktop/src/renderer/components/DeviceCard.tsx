@@ -53,11 +53,13 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({
   const statusText =
     device.primaryState === 'device'
       ? isSessionActive
-        ? `Live • ${effectiveTransport === 'usb' ? 'USB' : 'Wi-Fi'}`
-        : `Ready • ${effectiveTransport === 'usb' ? 'USB' : 'Wi-Fi'}`
+        ? `Connected • ${effectiveTransport === 'usb' ? 'USB' : 'Wi-Fi'}`
+        : `Ready to connect • ${effectiveTransport === 'usb' ? 'USB' : 'Wi-Fi'}`
       : device.needsAuthorization
-        ? 'Allow USB debugging on device'
-        : 'Offline';
+        ? 'Approval required on device'
+        : device.isOffline
+          ? 'Offline'
+          : 'Connection failed';
 
   const statusColor =
     device.primaryState === 'device'

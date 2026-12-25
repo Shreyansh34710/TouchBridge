@@ -9,6 +9,8 @@ interface WirelessConnectPanelProps {
   onConnect: (host: string, port: number) => Promise<void>;
 }
 
+type ConnectMode = 'usb' | 'wifi';
+
 export const WirelessConnectPanel: React.FC<WirelessConnectPanelProps> = ({
   disabled,
   mdnsEndpoints,
@@ -16,6 +18,7 @@ export const WirelessConnectPanel: React.FC<WirelessConnectPanelProps> = ({
   onPair,
   onConnect,
 }) => {
+  const [mode, setMode] = useState<ConnectMode>('usb');
   const [connectHost, setConnectHost] = useState('');
   const [connectPort, setConnectPort] = useState('');
   const [pairHost, setPairHost] = useState('');
@@ -29,6 +32,7 @@ export const WirelessConnectPanel: React.FC<WirelessConnectPanelProps> = ({
     if (idx <= 0) return;
     setConnectHost(hostPort.slice(0, idx));
     setConnectPort(hostPort.slice(idx + 1));
+    setMode('wifi');
   };
 
   const handleConnect = async (e: React.FormEvent) => {
@@ -49,148 +53,201 @@ export const WirelessConnectPanel: React.FC<WirelessConnectPanelProps> = ({
     try {
       await onPair(pairHost.trim(), Number(pairPort.trim()), pairCode.trim());
       setPairCode('');
+      setShowPairing(false);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <section className="card" aria-label="Authorized Wireless Debugging">
+    <section className="card" aria-label="Connect a device">
       <div className="card-header">
         <div>
-          <h3 className="card-title">Authorized Wireless Debugging</h3>
+          <h3 className="card-title">Connect a device</h3>
           <p className="card-subtitle">
-            Pair and connect using Android Developer Options &rarr; Wireless Debugging. No legacy{' '}
-            <span className="mono">adb tcpip 5555</span> exposure is used.
+            Desktop mirroring requires Android Developer Options and authorized debugging.
+            Android-to-Android TouchBridge does not need debugging.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => setShowPairing((prev) => !prev)}
-        >
-          {showPairing ? 'Hide First-Time Pairing' : 'First-Time Pair (6-digit Code)'}
-        </button>
+        <div className="row-wrap" role="tablist" aria-label="Connection method">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'usb'}
+            className={`btn ${mode === 'usb' ? 'btn-primary' : ''}`}
+            onClick={() => setMode('usb')}
+          >
+            USB cable
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'wifi'}
+            className={`btn ${mode === 'wifi' ? 'btn-primary' : ''}`}
+            onClick={() => setMode('wifi')}
+          >
+            Wireless Wi-Fi
+          </button>
+        </div>
       </div>
 
-      <form onSubmit={(e) => void handleConnect(e)} className="field-row">
-        <div className="field" style={{ flex: 2 }}>
-          <label htmlFor="wifi-connect-host">Device Wi-Fi IP Address</label>
-          <input
-            id="wifi-connect-host"
-            className="input mono"
-            placeholder="e.g. 192.168.1.50"
-            value={connectHost}
-            onChange={(e) => setConnectHost(e.target.value)}
-            disabled={disabled || busy}
-          />
+      {mode === 'usb' ? (
+        <div className="card-subtitle" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div><strong>1.</strong> Connect your phone or tablet with a data-capable USB cable (not charge-only).</div>
+          <div><strong>2.</strong> On Android, open <strong>Settings &rarr; Developer options &rarr; USB debugging</strong> and turn it on.</div>
+          <div><strong>3.</strong> Unlock the device and tap <strong>Allow</strong> on the <em>Allow USB debugging?</em> prompt.</div>
+          <div><strong>4.</strong> Your device will appear below automatically &mdash; click <strong>Open Screen</strong>.</div>
         </div>
-        <div className="field" style={{ flex: 1 }}>
-          <label htmlFor="wifi-connect-port">Wireless Debugging Port</label>
-          <input
-            id="wifi-connect-port"
-            className="input mono"
-            placeholder="e.g. 44465"
-            value={connectPort}
-            onChange={(e) => setConnectPort(e.target.value)}
-            disabled={disabled || busy}
-          />
-        </div>
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={disabled || busy || !connectHost.trim() || !connectPort.trim()}
-        >
-          Connect Wireless
-        </button>
-      </form>
-
-      {(recentWirelessEndpoints.length > 0 || mdnsEndpoints.length > 0) && (
-        <div className="row-wrap">
-          {recentWirelessEndpoints.map((ep) => (
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div className="row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+            <span className="card-subtitle">
+              On Android, open <strong>Developer options &rarr; Wireless debugging</strong> on the same Wi-Fi.
+            </span>
             <button
-              key={ep}
               type="button"
               className="btn"
-              onClick={() => prefillConnect(ep)}
-              title="Prefill last observed wireless endpoint"
+              onClick={() => setShowPairing((prev) => !prev)}
             >
-              Last Endpoint: <span className="mono">{ep}</span>
+              {showPairing ? 'Hide first-time pairing' : 'First-time pairing (6-digit code)'}
             </button>
-          ))}
-          {mdnsEndpoints.map((svc) => (
+          </div>
+
+          {showPairing && (
+            <form
+              onSubmit={(e) => void handlePair(e)}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+                padding: 12,
+                borderRadius: 10,
+                background: 'var(--elevated)',
+                border: '1px solid var(--border)',
+              }}
+            >
+              <div className="card-subtitle">
+                <strong>Step 1 &mdash; First-time pairing:</strong> Tap{' '}
+                <em>Pair device with pairing code</em> on Android and enter those values below.
+              </div>
+              <div className="field-row">
+                <div className="field" style={{ flex: 2 }}>
+                  <label htmlFor="wifi-pair-host">Pairing IP address</label>
+                  <input
+                    id="wifi-pair-host"
+                    className="input mono"
+                    placeholder="e.g. 192.168.1.50"
+                    value={pairHost}
+                    onChange={(e) => setPairHost(e.target.value)}
+                    disabled={disabled || busy}
+                  />
+                </div>
+                <div className="field" style={{ flex: 1 }}>
+                  <label htmlFor="wifi-pair-port">Pairing port</label>
+                  <input
+                    id="wifi-pair-port"
+                    className="input mono"
+                    placeholder="e.g. 37821"
+                    value={pairPort}
+                    onChange={(e) => setPairPort(e.target.value)}
+                    disabled={disabled || busy}
+                  />
+                </div>
+                <div className="field" style={{ flex: 1 }}>
+                  <label htmlFor="wifi-pair-code">6-digit code</label>
+                  <input
+                    id="wifi-pair-code"
+                    className="input mono"
+                    placeholder="123456"
+                    maxLength={6}
+                    value={pairCode}
+                    onChange={(e) => setPairCode(e.target.value)}
+                    disabled={disabled || busy}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={
+                    disabled || busy || !pairHost.trim() || !pairPort.trim() || pairCode.trim().length !== 6
+                  }
+                >
+                  Pair device
+                </button>
+              </div>
+            </form>
+          )}
+
+          <form onSubmit={(e) => void handleConnect(e)} className="field-row">
+            <div className="field" style={{ flex: 2 }}>
+              <label htmlFor="wifi-connect-host">Device IP address</label>
+              <input
+                id="wifi-connect-host"
+                className="input mono"
+                placeholder="e.g. 192.168.1.50"
+                value={connectHost}
+                onChange={(e) => setConnectHost(e.target.value)}
+                disabled={disabled || busy}
+              />
+            </div>
+            <div className="field" style={{ flex: 1 }}>
+              <label htmlFor="wifi-connect-port">Connection port</label>
+              <input
+                id="wifi-connect-port"
+                className="input mono"
+                placeholder="e.g. 44465"
+                value={connectPort}
+                onChange={(e) => setConnectPort(e.target.value)}
+                disabled={disabled || busy}
+              />
+            </div>
             <button
-              key={`${svc.serviceName}-${svc.hostPort}`}
-              type="button"
-              className="btn"
-              onClick={() => prefillConnect(svc.hostPort)}
+              type="submit"
+              className="btn btn-primary"
+              disabled={disabled || busy || !connectHost.trim() || !connectPort.trim()}
             >
-              mDNS: <span className="mono">{svc.hostPort}</span>
+              Connect
             </button>
-          ))}
-        </div>
-      )}
+          </form>
 
-      {mdnsEndpoints.length === 0 && (
-        <div className="card-subtitle">
-          If your router or campus Wi-Fi blocks mDNS multicast, enter the IP address and rotating
-          port directly from Android&rsquo;s Wireless Debugging screen.
-        </div>
-      )}
+          <div className="card-subtitle">
+            Note: The <strong>connection port</strong> is different from the pairing port and changes
+            when Wireless debugging restarts.
+          </div>
 
-      {showPairing && (
-        <form
-          onSubmit={(e) => void handlePair(e)}
-          className="field-row"
-          style={{
-            paddingTop: 10,
-            borderTop: '1px solid var(--border)',
-          }}
-        >
-          <div className="field" style={{ flex: 2 }}>
-            <label htmlFor="wifi-pair-host">Pairing IP Address</label>
-            <input
-              id="wifi-pair-host"
-              className="input mono"
-              placeholder="From 'Pair device with pairing code'"
-              value={pairHost}
-              onChange={(e) => setPairHost(e.target.value)}
-              disabled={disabled || busy}
-            />
-          </div>
-          <div className="field" style={{ flex: 1 }}>
-            <label htmlFor="wifi-pair-port">Pairing Port</label>
-            <input
-              id="wifi-pair-port"
-              className="input mono"
-              placeholder="e.g. 37821"
-              value={pairPort}
-              onChange={(e) => setPairPort(e.target.value)}
-              disabled={disabled || busy}
-            />
-          </div>
-          <div className="field" style={{ flex: 1 }}>
-            <label htmlFor="wifi-pair-code">6-Digit Code</label>
-            <input
-              id="wifi-pair-code"
-              className="input mono"
-              placeholder="123456"
-              maxLength={6}
-              value={pairCode}
-              onChange={(e) => setPairCode(e.target.value)}
-              disabled={disabled || busy}
-            />
-          </div>
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={
-              disabled || busy || !pairHost.trim() || !pairPort.trim() || pairCode.trim().length !== 6
-            }
-          >
-            Authorize Pair
-          </button>
-        </form>
+          {(recentWirelessEndpoints.length > 0 || mdnsEndpoints.length > 0) && (
+            <div className="row-wrap">
+              {recentWirelessEndpoints.map((ep) => (
+                <button
+                  key={ep}
+                  type="button"
+                  className="btn"
+                  onClick={() => prefillConnect(ep)}
+                  title="Prefill last connected wireless endpoint"
+                >
+                  Recent: <span className="mono">{ep}</span>
+                </button>
+              ))}
+              {mdnsEndpoints.map((svc) => (
+                <button
+                  key={`${svc.serviceName}-${svc.hostPort}`}
+                  type="button"
+                  className="btn"
+                  onClick={() => prefillConnect(svc.hostPort)}
+                >
+                  Discovered: <span className="mono">{svc.hostPort}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {mdnsEndpoints.length === 0 && (
+            <div className="card-subtitle">
+              Automatic discovery found no wireless devices on this network (common on campus or
+              guest Wi-Fi). Enter the IP and connection port shown in Wireless debugging above.
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

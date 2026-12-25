@@ -47,10 +47,13 @@ export function getCandidateBinaryPaths(binary: 'adb' | 'scrcpy', customPath: st
     binary === 'adb'
       ? [
           path.join(home, 'Library/Android/sdk/platform-tools'),
+          path.join(home, 'Android/Sdk/platform-tools'),
           process.env.ANDROID_HOME ? path.join(process.env.ANDROID_HOME, 'platform-tools') : '',
           process.env.ANDROID_SDK_ROOT ? path.join(process.env.ANDROID_SDK_ROOT, 'platform-tools') : '',
           '/opt/homebrew/bin',
+          '/opt/homebrew/share/android-commandlinetools/platform-tools',
           '/usr/local/bin',
+          '/opt/local/bin',
         ]
       : [
           '/opt/homebrew/bin',

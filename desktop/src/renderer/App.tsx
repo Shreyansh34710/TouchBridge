@@ -239,18 +239,6 @@ export const App: React.FC = () => {
 
           {activeTab === 'overview' && (
             <>
-              <section className="card" aria-label="Quick Connection Guide">
-                <div className="card-header">
-                  <div>
-                    <h3 className="card-title">How to connect a device</h3>
-                    <p className="card-subtitle">
-                      <strong>USB:</strong> Plug in your phone or tablet, enable USB Debugging, and tap Allow on the device.{' '}
-                      <strong>Wi-Fi:</strong> Turn on Wireless Debugging on Android and enter its address below.
-                    </p>
-                  </div>
-                </div>
-              </section>
-
               <WirelessConnectPanel
                 disabled={!snapshot.dependencies.adb.found}
                 mdnsEndpoints={snapshot.mdnsEndpoints}
